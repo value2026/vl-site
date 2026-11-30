@@ -12,6 +12,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import CloudinaryUploader from './CloudinaryUploader';
 import ConfirmModal from './ConfirmModal';
+import PartnerCardsManager from './PartnerCardsManager';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../utils/api';
 import { DEFAULT_SOCIAL_LINKS, SOCIAL_PLATFORM_OPTIONS } from '../../utils/socialLinks';
@@ -2006,23 +2007,11 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
                 helperText="Text shown on the horizontal divider above cards"
               />
 
-              <SectionDivider label="Partner Cards Management" />
-              <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-xs text-blue-200">
-                💡 <strong>How to manage partners:</strong>
-                <ul className="list-disc ml-4 mt-1 space-y-0.5 text-slate-300">
-                  <li>Click <strong>Add Item</strong> to add a new partner card.</li>
-                  <li>Upload a custom logo using <strong>🖼 Logo Image</strong>, or leave blank to use built-in seals (IIT Bombay, IIT Delhi, IIT Madras).</li>
-                  <li>Enter the <strong>Institute / Partner Name</strong> (e.g. <em>IIT Bombay</em>).</li>
-                  <li>Choose a <strong>Color Theme</strong> for the bottom accent border and hover glow.</li>
-                </ul>
-              </div>
-
-              <RepeatableList
-                label="Partner Cards"
+              <SectionDivider label="Partner & Collaborator Logos" />
+              <PartnerCardsManager
                 items={content.sponsors || []}
                 onChange={v => setContentKey('sponsors', v)}
                 onAutoSave={v => handleAutoSave('sponsors', v)}
-                fields={REPEATABLE_CONFIGS.sponsors.sponsors.fields}
                 onConfirmRequest={setConfirmConfig}
               />
             </>
