@@ -66,16 +66,18 @@ function useCountUp(target, duration = 1800, active = false) {
   useEffect(() => {
     if (!active) return;
     const numTarget = parseInt(target, 10);
-    if (!numTarget) { setCount(numTarget); return; }
+    if (!numTarget) { setCount(numTarget || 0); return; }
     let start = null;
+    let rafId = null;
     const step = (ts) => {
       if (!start) start = ts;
       const progress = Math.min((ts - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       setCount(Math.floor(eased * numTarget));
-      if (progress < 1) requestAnimationFrame(step);
+      if (progress < 1) rafId = requestAnimationFrame(step);
     };
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
+    return () => { if (rafId) cancelAnimationFrame(rafId); };
   }, [active, target, duration]);
 
   return count;

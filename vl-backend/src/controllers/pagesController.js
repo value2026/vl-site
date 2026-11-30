@@ -305,6 +305,7 @@ async function getSections(req, res) {
       }
     }
 
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.json(page.sections || []);
   } catch (err) {
     console.error('getSections error:', err);
@@ -560,7 +561,16 @@ async function seedProjectPage() {
     content: {
       tag: 'Overview',
       paragraph1: 'Amrita Virtual Labs is a major initiative by Amrita Vishwa Vidyapeetham funded by the Ministry of Education under the National Mission on Education through ICT (NMEICT). It provides interactive simulation-based online experiment environments across engineering and sciences.',
-      paragraph2: 'The platform provides students access to over 37 virtual labs and 340 experiments spanning core science and engineering disciplines — accessible anytime, anywhere without requiring physical lab equipment.'
+      paragraph2: 'The platform provides students access to over 37 virtual labs and 340 experiments spanning core science and engineering disciplines — accessible anytime, anywhere without requiring physical lab equipment.',
+      primaryBtnLabel: 'Become a Partner',
+      primaryBtnHref: '/nodal-centres/apply',
+      secondaryBtnLabel: 'Contact Us',
+      secondaryBtnHref: '/contact',
+      stats: [
+        { n: '37', l: 'Total Labs' },
+        { n: '340', l: 'Experiments' },
+        { n: '2 Lakh+', l: 'Registered Users' },
+      ],
     }
   };
 

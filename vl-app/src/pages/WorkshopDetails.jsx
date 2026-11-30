@@ -23,7 +23,7 @@ export default function WorkshopDetails() {
   const { data: workshop, isLoading, error } = useQuery({
     queryKey: ['workshop', id],
     queryFn: () => fetchWorkshop(id),
-    staleTime: 60_000,
+    staleTime: 0,
   });
 
   if (isLoading) {

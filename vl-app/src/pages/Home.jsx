@@ -44,7 +44,7 @@ export default function Home() {
   const { data: sections, isLoading, isError } = useQuery({
     queryKey: ['home-sections'],
     queryFn: fetchHomeSections,
-    staleTime: 60_000,       // 1 min cache
+    staleTime: 0,
     retry: 1,
   });
 

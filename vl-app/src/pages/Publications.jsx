@@ -17,7 +17,7 @@ export default function Publications() {
   const { data: sections, isLoading } = useQuery({
     queryKey: ['publications-sections'],
     queryFn: fetchPublicationsSections,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 
