@@ -46,5 +46,7 @@ export const getFilesBaseUrl = () => {
 };
 
 export const assetUrl = (path) => {
+  if (!path) return '';
+  if (/^(https?:\/\/|data:|blob:)/i.test(path)) return path;
   return withBasePath(path);
 };

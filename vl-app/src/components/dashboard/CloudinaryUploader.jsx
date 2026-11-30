@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Upload, X, ImageIcon, Loader2 } from 'lucide-react';
 import { api } from '../../utils/api';
-import { getFilesBaseUrl } from '../../utils/url';
+import { assetUrl, getFilesBaseUrl } from '../../utils/url';
 import ConfirmModal from './ConfirmModal';
 
 /**
@@ -16,7 +16,14 @@ import ConfirmModal from './ConfirmModal';
  * Setup: set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET
  * in your .env (create a free Cloudinary account → Settings → Upload Presets → New unsigned preset)
  */
-export default function CloudinaryUploader({ value, onChange, label = 'Upload Image' }) {
+export default function CloudinaryUploader({
+  value,
+  onChange,
+  label = 'Upload Image',
+  objectFit = 'cover',
+  previewBg = '',
+  changeLabel = 'Change',
+}) {
   const [uploading, setUploading] = useState(false);
   const [error, setError]         = useState('');
   const [confirmConfig, setConfirmConfig] = useState(null);
@@ -92,16 +99,28 @@ export default function CloudinaryUploader({ value, onChange, label = 'Upload Im
       {label && <label className="text-sm font-medium text-slate-300">{label}</label>}
 
       {value ? (
-        <div className="relative rounded-xl overflow-hidden border border-white/10 group">
-          <img src={value} alt="Uploaded" className="w-full h-40 object-cover" />
-          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+        <div className="space-y-2">
+          <div className={`relative rounded-xl overflow-hidden border border-white/10 group ${previewBg}`}>
+            <img
+              src={assetUrl(value)}
+              alt="Uploaded"
+              className={`w-full h-36 ${objectFit === 'contain' ? 'object-contain p-3' : 'object-cover'}`}
+            />
+            {uploading && (
+              <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 text-white animate-spin" />
+              </div>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex items-center gap-2 px-3 py-2 bg-white/20 hover:bg-white/30 border border-white/30 rounded-lg text-white text-sm transition-colors"
+              disabled={uploading}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 rounded-lg text-blue-300 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Upload className="w-4 h-4" />
-              Change
+              <Upload className="w-3.5 h-3.5" />
+              {uploading ? 'Uploading…' : changeLabel}
             </button>
             <button
               type="button"
@@ -112,9 +131,9 @@ export default function CloudinaryUploader({ value, onChange, label = 'Upload Im
                   onConfirm: () => onChange('')
                 });
               }}
-              className="flex items-center gap-2 px-3 py-2 bg-red-500/30 hover:bg-red-500/50 border border-red-400/30 rounded-lg text-red-300 text-sm transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 rounded-lg text-red-300 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
               Remove
             </button>
           </div>

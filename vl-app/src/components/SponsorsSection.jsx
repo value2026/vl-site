@@ -7,22 +7,57 @@ const DEFAULT_SPONSORS = [
     id: 'iit-bombay',
     name: 'IIT Bombay',
     theme: 'blue',
-    logoUrl: '/logos/iit-bombay.svg',
+    logoUrl: '/logos/iit-bombay.png',
     websiteUrl: 'https://www.iitb.ac.in',
   },
   {
     id: 'iit-delhi',
     name: 'IIT Delhi',
-    theme: 'purple',
-    logoUrl: '/logos/iit-delhi.svg',
+    theme: 'rose',
+    logoUrl: '/logos/iit-delhi.png',
     websiteUrl: 'https://home.iitd.ac.in',
   },
   {
     id: 'iit-madras',
     name: 'IIT Madras',
     theme: 'amber',
-    logoUrl: '/logos/iit-madras.svg',
+    logoUrl: '/logos/iit-madras.png',
     websiteUrl: 'https://www.iitm.ac.in',
+  },
+  {
+    id: 'iit-kharagpur',
+    name: 'IIT Kharagpur',
+    theme: 'indigo',
+    logoUrl: '/logos/iit-kharagpur.png',
+    websiteUrl: 'https://www.iitkgp.ac.in',
+  },
+  {
+    id: 'iit-guwahati',
+    name: 'IIT Guwahati',
+    theme: 'cyan',
+    logoUrl: '/logos/iit-guwahati.png',
+    websiteUrl: 'https://www.iitg.ac.in',
+  },
+  {
+    id: 'iiit-hyderabad',
+    name: 'IIIT Hyderabad',
+    theme: 'blue',
+    logoUrl: '/logos/iiit-hyderabad.png',
+    websiteUrl: 'https://www.iiit.ac.in',
+  },
+  {
+    id: 'nitk-surathkal',
+    name: 'NITK Surathkal',
+    theme: 'emerald',
+    logoUrl: '/logos/nitk-surathkal.png',
+    websiteUrl: 'https://www.nitk.ac.in',
+  },
+  {
+    id: 'dei',
+    name: 'Dayalbagh Educational Institute',
+    theme: 'purple',
+    logoUrl: '/logos/dei.png',
+    websiteUrl: 'https://www.dei.ac.in',
   },
 ];
 
@@ -68,14 +103,23 @@ const THEME_STYLES = {
  * Resolve logo image for partners if not explicitly supplied
  */
 function resolveLogo(partner) {
-  if (partner.logoUrl) return assetUrl(partner.logoUrl);
+  if (partner.logoUrl) {
+    // Gracefully map legacy missing .svg paths to bundled .png logos
+    const normalized = partner.logoUrl.replace(/^\/logos\/(iit-bombay|iit-delhi|iit-madras)\.svg$/i, '/logos/$1.png');
+    return assetUrl(normalized);
+  }
 
   const lowerName = (partner.name || '').toLowerCase();
   const lowerId   = (partner.id || '').toLowerCase();
 
-  if (lowerName.includes('bombay') || lowerId.includes('bombay')) return assetUrl('/logos/iit-bombay.svg');
-  if (lowerName.includes('delhi') || lowerId.includes('delhi')) return assetUrl('/logos/iit-delhi.svg');
-  if (lowerName.includes('madras') || lowerId.includes('madras')) return assetUrl('/logos/iit-madras.svg');
+  if (lowerName.includes('bombay') || lowerId.includes('bombay')) return assetUrl('/logos/iit-bombay.png');
+  if (lowerName.includes('delhi') || lowerId.includes('delhi')) return assetUrl('/logos/iit-delhi.png');
+  if (lowerName.includes('madras') || lowerId.includes('madras')) return assetUrl('/logos/iit-madras.png');
+  if (lowerName.includes('kharagpur') || lowerId.includes('kharagpur')) return assetUrl('/logos/iit-kharagpur.png');
+  if (lowerName.includes('guwahati') || lowerId.includes('guwahati')) return assetUrl('/logos/iit-guwahati.png');
+  if (lowerName.includes('hyderabad') || lowerId.includes('hyderabad') || lowerName.includes('iiit')) return assetUrl('/logos/iiit-hyderabad.png');
+  if (lowerName.includes('nitk') || lowerName.includes('surathkal') || lowerId.includes('nitk')) return assetUrl('/logos/nitk-surathkal.png');
+  if (lowerName.includes('dayalbagh') || lowerId === 'dei') return assetUrl('/logos/dei.png');
 
   return null;
 }
@@ -203,14 +247,8 @@ export default function SponsorsSection({ sectionTitle, sectionSubtitle, content
           </span>
         </div>
 
-        {/* ── Partner Cards Grid (Single row of 6 on desktop/tablet, wraps next row if > 6) ── */}
-        <div
-          className={`mx-auto items-stretch ${
-            partners.length < 6
-              ? 'flex flex-wrap justify-center gap-2.5 sm:gap-3.5 max-w-5xl'
-              : 'grid grid-cols-3 min-[540px]:grid-cols-6 sm:grid-cols-6 gap-2 sm:gap-3 lg:gap-3.5 w-full max-w-6xl'
-          }`}
-        >
+        {/* ── Partner Cards Grid (Balanced responsive rows, centered on every row) ── */}
+        <div className="mx-auto flex flex-wrap justify-center items-stretch gap-3 sm:gap-4 max-w-5xl">
           {partners.map((partner, index) => {
             const themeKey = resolveTheme(partner, index);
             const styles = THEME_STYLES[themeKey] || THEME_STYLES.blue;
@@ -218,21 +256,19 @@ export default function SponsorsSection({ sectionTitle, sectionSubtitle, content
 
             const CardContent = (
               <div
-                className={`h-full bg-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3 border border-slate-100 shadow-xs ${styles.border} ${styles.shadow} hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-center text-center relative overflow-hidden group ${
-                  partners.length < 6 ? 'w-[130px] sm:w-[150px]' : 'w-full'
-                }`}
+                className={`h-[132px] sm:h-[144px] w-[142px] sm:w-[175px] md:w-[205px] bg-white rounded-xl sm:rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 border border-slate-100 shadow-xs ${styles.border} ${styles.shadow} hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col items-center justify-between text-center relative overflow-hidden group`}
               >
                 {/* Top Logo Container */}
-                <div className="w-10 h-10 sm:w-11 sm:h-11 md:w-12 md:h-12 rounded-full flex items-center justify-center p-0.5 mb-1.5 sm:mb-2 bg-slate-50/50 group-hover:scale-105 transition-transform duration-300">
+                <div className="w-20 h-14 sm:w-24 sm:h-16 flex-shrink-0 flex items-center justify-center p-1 group-hover:scale-105 transition-transform duration-300">
                   {logo ? (
                     <img
                       src={logo}
                       alt={partner.name}
-                      className="w-full h-full object-contain rounded-full drop-shadow-2xs"
+                      className="max-w-full max-h-full object-contain drop-shadow-2xs"
                       loading="lazy"
                     />
                   ) : (
-                    <div className={`w-full h-full bg-gradient-to-br ${styles.avatarBg} rounded-full flex items-center justify-center shadow-xs`}>
+                    <div className={`w-12 h-12 bg-gradient-to-br ${styles.avatarBg} rounded-full flex items-center justify-center shadow-xs`}>
                       <span className="text-white font-heading font-extrabold text-[11px] sm:text-xs tracking-wider">
                         {partner.acronym || partner.name?.substring(0, 3) || 'IIT'}
                       </span>
@@ -241,9 +277,11 @@ export default function SponsorsSection({ sectionTitle, sectionSubtitle, content
                 </div>
 
                 {/* Institute Name */}
-                <h3 className="text-[#0F172A] font-bold text-[11.5px] sm:text-xs md:text-[13px] font-heading tracking-tight leading-snug line-clamp-2 px-0.5">
-                  {partner.name}
-                </h3>
+                <div className="min-h-[34px] flex items-center justify-center w-full">
+                  <h3 className="text-[#0F172A] font-bold text-[11.5px] sm:text-xs md:text-[13px] font-heading tracking-tight leading-snug line-clamp-2 px-0.5">
+                    {partner.name}
+                  </h3>
+                </div>
               </div>
             );
 
@@ -254,7 +292,7 @@ export default function SponsorsSection({ sectionTitle, sectionSubtitle, content
                   href={partner.websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block focus:outline-none h-full"
+                  className="block focus:outline-none"
                   title={`Visit ${partner.name}`}
                 >
                   {CardContent}
@@ -263,7 +301,7 @@ export default function SponsorsSection({ sectionTitle, sectionSubtitle, content
             }
 
             return (
-              <div key={partner.id || partner.name || index} className="h-full">
+              <div key={partner.id || partner.name || index}>
                 {CardContent}
               </div>
             );
