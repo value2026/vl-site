@@ -15,7 +15,7 @@ export default function News() {
   const { data: sections, isLoading } = useQuery({
     queryKey: ['home-sections'],
     queryFn: fetchHomeSections,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 

@@ -187,7 +187,7 @@ export default function ManagePages() {
       );
       setLocalOrder(prev => prev ? prev.map(s => s.id === updated.id ? { ...s, isVisible: updated.isVisible } : s) : null);
       // Also invalidate the public cache
-      queryClient.invalidateQueries([`${pageSlug}-sections`]);
+      queryClient.invalidateQueries({ queryKey: [`${pageSlug}-sections`] });
       setSavedId(updated.id);
       setTimeout(() => setSavedId(null), 2000);
     },
@@ -208,8 +208,8 @@ export default function ManagePages() {
       if (!res.ok) throw new Error('Reorder failed');
     },
     onSuccess: () => {
-      queryClient.invalidateQueries([`${pageSlug}-sections`]);
-      queryClient.invalidateQueries(['admin-page-sections', pageSlug]);
+      queryClient.invalidateQueries({ queryKey: [`${pageSlug}-sections`] });
+      queryClient.invalidateQueries({ queryKey: ['admin-page-sections', pageSlug] });
     },
   });
 

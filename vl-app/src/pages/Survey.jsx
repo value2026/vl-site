@@ -15,7 +15,7 @@ export default function Survey({ slug }) {
   const { data: sections, isLoading } = useQuery({
     queryKey: [`${slug}-sections`],
     queryFn: () => fetchSurveySections(slug),
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 

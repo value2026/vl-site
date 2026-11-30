@@ -794,6 +794,15 @@ const REPEATABLE_CONFIGS = {
       ],
     },
   },
+  project_overview: {
+    stats: {
+      label: 'Overview Stat Cards',
+      fields: [
+        { key: 'n', label: 'Stat Value / Number', placeholder: 'e.g. 37, 340, 2 Lakh+' },
+        { key: 'l', label: 'Stat Label',          placeholder: 'e.g. Total Labs, Experiments' },
+      ],
+    },
+  },
   project_timeline: {
     items: {
       label: 'Timeline Items',
@@ -1300,12 +1309,12 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
       return saved;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries([`${pageSlug}-sections`]);
-      queryClient.invalidateQueries(['admin-page-sections', pageSlug]);
+      queryClient.invalidateQueries({ queryKey: [`${pageSlug}-sections`] });
+      queryClient.invalidateQueries({ queryKey: ['admin-page-sections', pageSlug] });
       if (section.sectionKey === 'nc_demo' || section.sectionKey === 'formSchema') {
-        queryClient.invalidateQueries(['nodal-centre-request-sections']);
-        queryClient.invalidateQueries(['admin-page-sections', 'nodal-centre-request']);
-        queryClient.invalidateQueries(['nodal-centres-sections']);
+        queryClient.invalidateQueries({ queryKey: ['nodal-centre-request-sections'] });
+        queryClient.invalidateQueries({ queryKey: ['admin-page-sections', 'nodal-centre-request'] });
+        queryClient.invalidateQueries({ queryKey: ['nodal-centres-sections'] });
       }
       setSuccessMsg('Saved successfully!');
       setTimeout(() => {
@@ -1332,8 +1341,8 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries([`${pageSlug}-sections`]);
-      queryClient.invalidateQueries(['admin-page-sections', pageSlug]);
+      queryClient.invalidateQueries({ queryKey: [`${pageSlug}-sections`] });
+      queryClient.invalidateQueries({ queryKey: ['admin-page-sections', pageSlug] });
     },
   });
 
@@ -2138,9 +2147,94 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
           )}
 
           {/* ── PROJECT ─────────────────────────────────────── */}
+          {section.sectionKey === 'project_hero' && (
+            <>
+              <SectionDivider label="Project Hero Settings" />
+              <TextField
+                label="Section Tag Badge"
+                value={content.tag || ''}
+                onChange={v => setContentKey('tag', v)}
+                placeholder="About the Project"
+              />
+            </>
+          )}
+
+          {section.sectionKey === 'project_overview' && (
+            <>
+              <SectionDivider label="Overview Content" />
+              <TextField
+                label="Section Tag Badge"
+                value={content.tag || ''}
+                onChange={v => setContentKey('tag', v)}
+                placeholder="Overview"
+              />
+              <TextField
+                label="Paragraph 1"
+                value={content.paragraph1 || ''}
+                onChange={v => setContentKey('paragraph1', v)}
+                placeholder="Amrita Virtual Labs is a major initiative by Amrita Vishwa Vidyapeetham..."
+                multiline
+              />
+              <TextField
+                label="Paragraph 2"
+                value={content.paragraph2 || ''}
+                onChange={v => setContentKey('paragraph2', v)}
+                placeholder="The platform provides students access to over 37 virtual labs and 340 experiments..."
+                multiline
+              />
+
+              <SectionDivider label="Action Buttons" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <TextField
+                  label="Primary Button Label"
+                  value={content.primaryBtnLabel || ''}
+                  onChange={v => setContentKey('primaryBtnLabel', v)}
+                  placeholder="Become a Partner"
+                />
+                <TextField
+                  label="Primary Button Link URL"
+                  value={content.primaryBtnHref || ''}
+                  onChange={v => setContentKey('primaryBtnHref', v)}
+                  placeholder="/nodal-centres/apply"
+                />
+                <TextField
+                  label="Secondary Button Label"
+                  value={content.secondaryBtnLabel || ''}
+                  onChange={v => setContentKey('secondaryBtnLabel', v)}
+                  placeholder="Contact Us"
+                />
+                <TextField
+                  label="Secondary Button Link URL"
+                  value={content.secondaryBtnHref || ''}
+                  onChange={v => setContentKey('secondaryBtnHref', v)}
+                  placeholder="/contact"
+                />
+              </div>
+
+              <SectionDivider label="Overview Stat Cards (Right Side)" />
+              <RepeatableList
+                label="Stat Cards"
+                items={
+                  Array.isArray(content.stats) && content.stats.length > 0
+                    ? content.stats
+                    : [
+                        { _id: 'proj-stat-1', n: '37', l: 'Total Labs' },
+                        { _id: 'proj-stat-2', n: '340', l: 'Experiments' },
+                        { _id: 'proj-stat-3', n: '2 Lakh+', l: 'Registered Users' },
+                      ]
+                }
+                onChange={v => setContentKey('stats', v)}
+                onAutoSave={v => handleAutoSave('stats', v)}
+                fields={REPEATABLE_CONFIGS.project_overview.stats.fields}
+                onConfirmRequest={setConfirmConfig}
+              />
+            </>
+          )}
+
           {section.sectionKey === 'project_timeline' && (
             <>
               <SectionDivider label="Timeline Entries" />
+              <TextField label="Section Tag" value={content.tag || ''} onChange={v => setContentKey('tag', v)} placeholder="History" />
               <RepeatableList
                 label="Timeline Items"
                 items={content.items || []}
@@ -2155,6 +2249,7 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
           {section.sectionKey === 'project_objectives' && (
             <>
               <SectionDivider label="Mission Objectives" />
+              <TextField label="Section Tag" value={content.tag || ''} onChange={v => setContentKey('tag', v)} placeholder="Mission" />
               <RepeatableList
                 label="Objective Items"
                 items={content.items || []}

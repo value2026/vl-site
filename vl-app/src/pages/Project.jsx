@@ -13,7 +13,7 @@ export default function Project() {
   const { data: sections, isLoading } = useQuery({
     queryKey: ['project-sections'],
     queryFn: fetchProjectSections,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 
@@ -22,15 +22,31 @@ export default function Project() {
   let heroSec = null;
   let overviewSec = null;
   let objSec = null;
+  let timelineSec = null;
 
   if (sections) {
-    const timelineSec = sections.find(s => s.sectionKey === 'project_timeline');
+    timelineSec = sections.find(s => s.sectionKey === 'project_timeline');
     objSec = sections.find(s => s.sectionKey === 'project_objectives');
     heroSec = sections.find(s => s.sectionKey === 'project_hero');
     overviewSec = sections.find(s => s.sectionKey === 'project_overview');
     if (timelineSec?.content?.items) timeline = timelineSec.content.items;
     if (objSec?.content?.items) objectives = objSec.content.items;
   }
+
+  const overviewStats =
+    Array.isArray(overviewSec?.content?.stats) && overviewSec.content.stats.length > 0
+      ? overviewSec.content.stats
+      : [
+          { n: '37', l: 'Total Labs' },
+          { n: '340', l: 'Experiments' },
+          { n: '2 Lakh+', l: 'Registered Users' },
+        ];
+
+  const primaryBtnLabel = overviewSec?.content?.primaryBtnLabel || 'Become a Partner';
+  const primaryBtnHref = overviewSec?.content?.primaryBtnHref || '/nodal-centres/apply';
+  const secondaryBtnLabel = overviewSec?.content?.secondaryBtnLabel || 'Contact Us';
+  const secondaryBtnHref = overviewSec?.content?.secondaryBtnHref || '/contact';
+  const isExternalUrl = (url) => /^(https?:\/\/|mailto:|tel:)/i.test(url || '');
 
   return (
     <main>
@@ -61,26 +77,34 @@ export default function Project() {
             <p className="text-gray-600 leading-relaxed mb-8">
               {overviewSec?.content?.paragraph2 || 'The platform provides students access to over 700 virtual labs and 1,800+ experiments spanning core science and engineering disciplines — accessible anytime, anywhere without requiring physical lab equipment.'}
             </p>
-            <div className="flex gap-4">
-              <Link to="/nodal-centres/apply" className="btn-primary">
-                Become a Partner <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link to="/contact" className="btn-outline-primary">
-                Contact Us
-              </Link>
+            <div className="flex flex-wrap gap-4">
+              {isExternalUrl(primaryBtnHref) ? (
+                <a href={primaryBtnHref} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                  {primaryBtnLabel} <ArrowRight className="w-4 h-4" />
+                </a>
+              ) : (
+                <Link to={primaryBtnHref} className="btn-primary">
+                  {primaryBtnLabel} <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
+              {isExternalUrl(secondaryBtnHref) ? (
+                <a href={secondaryBtnHref} target="_blank" rel="noopener noreferrer" className="btn-outline-primary">
+                  {secondaryBtnLabel}
+                </a>
+              ) : (
+                <Link to={secondaryBtnHref} className="btn-outline-primary">
+                  {secondaryBtnLabel}
+                </Link>
+              )}
             </div>
           </div>
 
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              {[
-                { n: '37', l: 'Total Labs', Icon: Calendar },
-                { n: '340', l: 'Experiments', Icon: Users },
-                { n: '2 Lakh+', l: 'Registered Users', Icon: Users },
-              ].map(({ n, l, Icon }) => (
-                <div key={l} className="bg-primary-50 border border-primary-100 rounded-2xl p-6">
-                  <div className="text-3xl font-heading font-extrabold text-primary-800 mb-1">{n}</div>
-                  <div className="text-sm text-gray-500 font-medium">{l}</div>
+              {overviewStats.map((stat, idx) => (
+                <div key={stat._id || stat.l || idx} className="bg-primary-50 border border-primary-100 rounded-2xl p-6">
+                  <div className="text-3xl font-heading font-extrabold text-primary-800 mb-1">{stat.n}</div>
+                  <div className="text-sm text-gray-500 font-medium">{stat.l}</div>
                 </div>
               ))}
             </div>
@@ -118,8 +142,8 @@ export default function Project() {
       <section className="py-20 bg-white">
         <div className="container-custom">
           <div className="text-center mb-14">
-            <span className="tag">History</span>
-            <h2 className="section-title mt-4">Project Timeline</h2>
+            <span className="tag">{timelineSec?.content?.tag || 'History'}</span>
+            <h2 className="section-title mt-4">{timelineSec?.title || 'Project Timeline'}</h2>
           </div>
           <div className="relative max-w-3xl mx-auto">
             {isLoading ? (

@@ -306,14 +306,14 @@ export default function NodalCentres() {
   const { data: sections, isLoading } = useQuery({
     queryKey: ['nodal-centres-sections'],
     queryFn: fetchNodalCentresSections,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 
   const { data: workshops, isLoading: workshopsLoading } = useQuery({
     queryKey: ['workshops-list'],
     queryFn: fetchWorkshops,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
   const approvedWorkshops = (workshops || []).filter(w => w.status === 'approved');

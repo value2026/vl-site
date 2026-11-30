@@ -29,14 +29,14 @@ export default function Workshop() {
   const { data: workshops, isLoading } = useQuery({
     queryKey: ['workshops-list'],
     queryFn: fetchWorkshops,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 
   const { data: sections } = useQuery({
     queryKey: ['workshop-sections'],
     queryFn: fetchWorkshopSections,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 
