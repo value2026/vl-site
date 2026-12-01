@@ -1,11 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   ArrowRight, PlayCircle, FlaskConical, Atom, Landmark, Clock, 
   BarChart2, Layers, Users, GraduationCap, Sparkles, BookOpen, Building2
 } from 'lucide-react';
 import VideoPlayerModal from './VideoPlayerModal';
 import { api } from '../utils/api';
+import { assetUrl } from '../utils/url';
+
+const HEADING_GRADIENTS = {
+  'cyan-blue':    'from-cyan-400 to-blue-500',
+  'purple-pink':  'from-purple-400 to-pink-500',
+  'orange-red':   'from-orange-400 to-red-500',
+  'emerald-teal': 'from-emerald-400 to-teal-400',
+};
 
 const DEFAULTS = {
   heading: 'Build Your Future with\n*Emerging Technologies*\nand Create Impact.',
@@ -90,10 +98,23 @@ function getStatIcon(iconName, label = '', index = 0) {
 }
 
 export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allSections = [] }) {
+  const navigate = useNavigate();
   const d = { ...DEFAULTS, ...content };
   
   const heading = content.heading || sectionTitle || d.heading;
   const subheading = content.subheading || sectionSubtitle || d.subheading;
+  const badgeText = content.badge !== undefined ? content.badge : '';
+  const gradientClass = HEADING_GRADIENTS[content.headingGradient] || HEADING_GRADIENTS['cyan-blue'];
+  const alignment = content.contentAlignment || 'left';
+  const alignTextClass = alignment === 'center' ? 'text-center items-center' : alignment === 'right' ? 'text-right items-end' : 'text-left items-start';
+  const alignFlexClass = alignment === 'center' ? 'justify-center' : alignment === 'right' ? 'justify-end' : 'justify-start';
+  const showFloatingIcons = content.showFloatingIcons !== false && content.showFloatingIcons !== 'false';
+  const showStats = content.showStats !== false && content.showStats !== 'false';
+  const showShowcase = content.showShowcase !== false && content.showShowcase !== 'false';
+  const showcaseBtnLabel = content.showcaseBtnLabel || 'Try Simulation';
+  const autoRotateMs = Math.max(2, Number(content.autoRotateSeconds) || 5) * 1000;
+  const bgImageUrl = content.backgroundImage ? assetUrl(content.backgroundImage) : '';
+
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [dynamicSims, setDynamicSims] = useState([]);
 
@@ -159,23 +180,20 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
     if (href) {
       href = href.replace('/student/experiments/', '/experiment/').replace('/student/experiment/', '/experiment/');
     }
-    let img = sim.imageUrl || (import.meta.env.BASE_URL + 'quantum-core.jpg');
-    if (img && img.startsWith('/') && !img.startsWith('http') && !img.startsWith(import.meta.env.BASE_URL)) {
-      img = import.meta.env.BASE_URL + img.slice(1);
-    }
+    const img = assetUrl(sim.imageUrl || '/quantum-core.jpg');
     return { ...sim, href, imageUrl: img };
   });
 
   const [activeSimIdx, setActiveSimIdx] = useState(0);
 
-  // Auto rotate simulations every 5 seconds
+  // Auto rotate simulations
   useEffect(() => {
     if (simulations.length <= 1) return;
     const interval = setInterval(() => {
       setActiveSimIdx((prev) => (prev + 1) % simulations.length);
-    }, 5000);
+    }, autoRotateMs);
     return () => clearInterval(interval);
-  }, [simulations.length]);
+  }, [simulations.length, autoRotateMs]);
 
   const statsList = (Array.isArray(content.stats) && content.stats.length > 0)
     ? content.stats
@@ -183,31 +201,86 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
 
   const currentSim = simulations[activeSimIdx] || simulations[0] || {};
 
+  const isVideoUrl = (url) => /(youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm|ogg)(\?|$))/i.test(url || '');
+
+  const handlePrimaryCta = () => {
+    const href = (d.ctaPrimaryHref || '').trim();
+    if (!href || href === '#labs-heading' || href === '#lab-categories') {
+      const el = document.getElementById('lab-categories') || document.getElementById('labs-heading');
+      if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; }
+      navigate('/labs');
+      return;
+    }
+    if (href.startsWith('#')) {
+      const el = document.getElementById(href.slice(1));
+      if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; }
+    }
+    if (/^https?:\/\//i.test(href)) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    navigate(href);
+  };
+
+  const handleSecondaryCta = () => {
+    const href = (d.ctaSecondaryHref || '').trim();
+    if (!href || isVideoUrl(href)) {
+      setIsVideoOpen(true);
+      return;
+    }
+    if (href.startsWith('#')) {
+      const el = document.getElementById(href.slice(1));
+      if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; }
+    }
+    if (/^https?:\/\//i.test(href)) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    navigate(href);
+  };
+
   return (
     <div className="relative bg-[#0B0B1E] overflow-hidden">
+      {bgImageUrl && (
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+          style={{ backgroundImage: `url(${bgImageUrl})` }}
+        >
+          <div className="absolute inset-0 bg-[#0B0B1E]/75 backdrop-blur-[1px]" />
+        </div>
+      )}
       <section className="relative min-h-[85vh] lg:min-h-[800px] flex items-center pt-24 pb-40">
         <div className="container-custom relative z-10 w-full max-w-[1500px] flex flex-col xl:flex-row items-center justify-between gap-16 xl:gap-8 mx-auto">
           
           {/* Left Column (Hero Content) */}
-          <div className="w-full xl:w-[55%] relative flex items-start">
+          <div className={`w-full ${showShowcase ? 'xl:w-[55%]' : 'max-w-4xl mx-auto'} relative flex items-start`}>
             
             {/* Floating Icons (Left Side) */}
-            <div className="hidden sm:flex flex-col gap-6 mr-8 mt-12 relative z-0">
-               <div className="w-12 h-12 rounded-xl border border-cyan-500/20 bg-cyan-500/5 flex items-center justify-center">
-                 <FlaskConical className="text-cyan-400 w-6 h-6" />
-               </div>
-               <div className="w-12 h-12 rounded-xl border border-purple-500/20 bg-purple-500/5 flex items-center justify-center">
-                 <Atom className="text-purple-400 w-6 h-6" />
-               </div>
-            </div>
+            {showFloatingIcons && alignment === 'left' && (
+              <div className="hidden sm:flex flex-col gap-6 mr-8 mt-12 relative z-0">
+                 <div className="w-12 h-12 rounded-xl border border-cyan-500/20 bg-cyan-500/5 flex items-center justify-center">
+                   <FlaskConical className="text-cyan-400 w-6 h-6" />
+                 </div>
+                 <div className="w-12 h-12 rounded-xl border border-purple-500/20 bg-purple-500/5 flex items-center justify-center">
+                   <Atom className="text-purple-400 w-6 h-6" />
+                 </div>
+              </div>
+            )}
 
-            <div className="flex-1">
+            <div className={`flex-1 flex flex-col ${alignTextClass}`}>
+              {badgeText && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-cyan-300 text-xs font-semibold tracking-wide mb-5">
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{badgeText}</span>
+                </div>
+              )}
+
               <h1 className="font-heading text-4xl sm:text-5xl lg:text-[3.25rem] font-bold leading-[1.15] mb-6 text-white tracking-tight">
                 {heading.split('\n').map((line, lineIdx) => (
                   <span key={lineIdx} className="block">
                     {line.split(/\*(.*?)\*/g).map((part, partIdx) => (
                       partIdx % 2 === 1 ? (
-                        <span key={partIdx} className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+                        <span key={partIdx} className={`text-transparent bg-clip-text bg-gradient-to-r ${gradientClass}`}>
                           {part}
                         </span>
                       ) : (
@@ -223,29 +296,26 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
                 dangerouslySetInnerHTML={{ __html: subheading }}
               />
 
-              <div className="flex flex-col sm:flex-row gap-5">
-                <button 
-                  onClick={() => {
-                    const el = document.getElementById('lab-categories');
-                    if (el) {
-                      el.scrollIntoView({ behavior: 'smooth' });
-                    } else {
-                      window.location.href = d.ctaPrimaryHref;
-                    }
-                  }} 
-                  className="bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-white font-bold text-[15px] px-8 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  {d.ctaPrimaryLabel}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button onClick={() => setIsVideoOpen(true)} className="bg-transparent border border-white/20 hover:bg-white/5 text-white font-bold text-[15px] px-8 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all">
-                  <PlayCircle className="w-5 h-5" />
-                  {d.ctaSecondaryLabel}
-                </button>
+              <div className={`flex flex-col sm:flex-row gap-5 ${alignFlexClass}`}>
+                {d.ctaPrimaryLabel && (
+                  <button 
+                    onClick={handlePrimaryCta}
+                    className="bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-white font-bold text-[15px] px-8 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    {d.ctaPrimaryLabel}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+                {d.ctaSecondaryLabel && (
+                  <button onClick={handleSecondaryCta} className="bg-transparent border border-white/20 hover:bg-white/5 text-white font-bold text-[15px] px-8 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <PlayCircle className="w-5 h-5" />
+                    {d.ctaSecondaryLabel}
+                  </button>
+                )}
               </div>
 
               {/* Stats Bar */}
-              {statsList && statsList.length > 0 && (
+              {showStats && statsList && statsList.length > 0 && (
                 <div className="mt-8 sm:mt-10 w-full max-w-[560px] bg-[#121127]/90 border border-[#282744] rounded-2xl sm:rounded-3xl p-4 sm:px-6 sm:py-4.5 flex items-center justify-between shadow-2xl backdrop-blur-md">
                   {statsList.map((stat, idx) => {
                     const IconComponent = getStatIcon(stat.icon, stat.label, idx);
@@ -256,7 +326,7 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
                           <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 ${colorStyle.bg} border ${colorStyle.border} ${colorStyle.text} shadow-sm`}>
                             <IconComponent className="w-5 h-5" strokeWidth={1.8} />
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 text-left">
                             <div className="text-xl sm:text-2xl font-black text-white leading-tight tracking-tight">
                               {stat.n || stat.value}
                             </div>
@@ -278,6 +348,7 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
           </div>
 
           {/* Right Column (Featured Simulation Showcase Card with Dots & Carousel) */}
+          {showShowcase && (
           <div className="w-full xl:w-[45%] flex justify-center xl:justify-end">
             <div className="bg-[#121127] border border-[#2A2944] rounded-[32px] p-8 lg:p-10 shadow-2xl w-full max-w-[650px] flex flex-col justify-between relative z-20 transition-all duration-300">
               
@@ -316,7 +387,7 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
                     to={currentSim.href || '/labs'} 
                     className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold text-xs px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-purple-500/25 cursor-pointer"
                   >
-                    Try Simulation <ArrowRight className="w-4 h-4" />
+                    {showcaseBtnLabel} <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
 
@@ -355,6 +426,7 @@ export default function Hero({ sectionTitle, sectionSubtitle, content = {}, allS
 
             </div>
           </div>
+          )}
 
         </div>
       </section>

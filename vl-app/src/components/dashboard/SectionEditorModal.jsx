@@ -701,8 +701,46 @@ const REPEATABLE_CONFIGS = {
       fields: [
         { key: 'n',     label: 'Stat Value / Number', placeholder: 'e.g. 37, 340, 2 Lakh+' },
         { key: 'label', label: 'Stat Label',          placeholder: 'e.g. Total Labs, Experiments' },
-        { key: 'icon',  label: 'Icon (optional: landmark, flask, users, atom, book, layers)', placeholder: 'landmark' },
-        { key: 'color', label: 'Color (optional: rose, blue, emerald, purple, amber)', placeholder: 'rose' },
+        {
+          key: 'icon',
+          label: 'Icon',
+          type: 'select',
+          options: [
+            { value: 'landmark', label: 'Landmark / Labs' },
+            { value: 'flask',    label: 'Flask / Experiments' },
+            { value: 'users',    label: 'Users / Students' },
+            { value: 'atom',     label: 'Atom / Science' },
+            { value: 'grad',     label: 'Graduation Cap' },
+            { value: 'book',     label: 'Book / Learning' },
+            { value: 'layers',   label: 'Layers / Assets' },
+          ],
+        },
+        {
+          key: 'color',
+          label: 'Accent Color',
+          type: 'select',
+          options: [
+            { value: 'rose',    label: 'Rose / Red' },
+            { value: 'blue',    label: 'Blue / Cyan' },
+            { value: 'emerald', label: 'Emerald / Green' },
+            { value: 'purple',  label: 'Purple / Violet' },
+            { value: 'amber',   label: 'Amber / Gold' },
+          ],
+        },
+      ],
+    },
+    simulations: {
+      label: 'Hero Showcase Simulations',
+      fields: [
+        { key: 'imageUrl',    label: 'Simulation Preview Image', type: 'image' },
+        { key: 'tag',         label: 'Category / Tag Badge', placeholder: 'e.g. PHYSICS, BIOTECHNOLOGY' },
+        { key: 'title',       label: 'Simulation Title', placeholder: 'Simple Pendulum Simulation' },
+        { key: 'description', label: 'Short Description', placeholder: 'Interactive virtual lab simulation...', type: 'textarea' },
+        { key: 'institution', label: 'Institution Name', placeholder: 'Amrita Vishwa Vidyapeetham' },
+        { key: 'duration',    label: 'Duration', placeholder: '15 min' },
+        { key: 'difficulty',  label: 'Difficulty', placeholder: 'Intermediate' },
+        { key: 'experiments', label: 'Experiments Count', placeholder: '1' },
+        { key: 'href',        label: 'Link URL', placeholder: '/labs or /experiment/...' },
       ],
     },
   },
@@ -1574,6 +1612,37 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
                     <TextField label="Secondary Button URL" value={content.ctaSecondaryHref} onChange={v => setContentKey('ctaSecondaryHref', v)} placeholder="https://youtube.com/…" />
                   </div>
 
+                  <SectionDivider label="Display & Layout Options" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={content.showFloatingIcons !== false && content.showFloatingIcons !== 'false'}
+                        onChange={e => setContentKey('showFloatingIcons', e.target.checked)}
+                        className="w-4 h-4 rounded border-slate-600 text-blue-500 bg-slate-900"
+                      />
+                      <span className="text-xs font-medium text-slate-200">Show Floating Icons</span>
+                    </label>
+                    <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={content.showStats !== false && content.showStats !== 'false'}
+                        onChange={e => setContentKey('showStats', e.target.checked)}
+                        className="w-4 h-4 rounded border-slate-600 text-blue-500 bg-slate-900"
+                      />
+                      <span className="text-xs font-medium text-slate-200">Show Stats Bar</span>
+                    </label>
+                    <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={content.showShowcase !== false && content.showShowcase !== 'false'}
+                        onChange={e => setContentKey('showShowcase', e.target.checked)}
+                        className="w-4 h-4 rounded border-slate-600 text-blue-500 bg-slate-900"
+                      />
+                      <span className="text-xs font-medium text-slate-200">Show Showcase Card</span>
+                    </label>
+                  </div>
+
                   <SectionDivider label="Stats Badges" />
                   <RepeatableList
                     label="Stats Counter Badges"
@@ -1581,7 +1650,34 @@ export default function SectionEditorModal({ section, pageSlug = 'home', onClose
                     onChange={v => setContentKey('stats', v)}
                     onAutoSave={v => handleAutoSave('stats', v)}
                     fields={REPEATABLE_CONFIGS.hero.stats.fields}
-                onConfirmRequest={setConfirmConfig}
+                    onConfirmRequest={setConfirmConfig}
+                  />
+
+                  <SectionDivider label="Right-Side Simulation Showcase Card" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <TextField
+                      label="Showcase Button Label"
+                      value={content.showcaseBtnLabel || ''}
+                      onChange={v => setContentKey('showcaseBtnLabel', v)}
+                      placeholder="Try Simulation"
+                    />
+                    <TextField
+                      label="Carousel Auto-Rotate Interval (seconds)"
+                      value={content.autoRotateSeconds ?? ''}
+                      onChange={v => setContentKey('autoRotateSeconds', v)}
+                      placeholder="5"
+                    />
+                  </div>
+                  <p className="text-slate-400 text-xs -mt-1">
+                    Add custom showcase slides below, or leave empty to automatically display experiments from your database / Featured Simulation section.
+                  </p>
+                  <RepeatableList
+                    label="Hero Showcase Simulations"
+                    items={content.simulations || []}
+                    onChange={v => setContentKey('simulations', v)}
+                    onAutoSave={v => handleAutoSave('simulations', v)}
+                    fields={REPEATABLE_CONFIGS.hero.simulations.fields}
+                    onConfirmRequest={setConfirmConfig}
                   />
                 </>
               )}
