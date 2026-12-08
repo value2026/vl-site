@@ -537,20 +537,20 @@ const bulkCreateStudents = async (req, res) => {
       const rawPassword = (password && String(password).trim()) ? String(password).trim() : null;
       let hashedPassword;
 
-      if (rawPassword && /^\$2[aby]\$/.test(rawPassword)) {
+      if (isMigration && rawPassword && /^\$2[aby]\$/.test(rawPassword)) {
         // Already a bcrypt hash (migration mode)
         hashedPassword = rawPassword;
-      } else if (rawPassword) {
+      } else if (isMigration && rawPassword) {
         // Provided plain password (migration mode — use as-is)
         hashedPassword = await bcrypt.hash(rawPassword, 10);
       } else {
-        // Normal creation — placeholder hash, user sets password via activation link
+        // Normal creation (or migration row without password) — random placeholder hash
         hashedPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
       }
 
-      // Generate activation token
-      const bulkActivationToken = crypto.randomBytes(32).toString('hex');
-      const bulkActivationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      // Generate activation token for Create New Users mode
+      const bulkActivationToken = isMigration ? null : crypto.randomBytes(32).toString('hex');
+      const bulkActivationExpiry = isMigration ? null : new Date(Date.now() + 24 * 60 * 60 * 1000);
 
       batchToInsert.push({
         name:          name.trim(),
@@ -569,10 +569,10 @@ const bulkCreateStudents = async (req, res) => {
         studentId:     student.studentId || null,
         section:       student.section ? String(student.section).trim() : null,
         mobile:        student.mobile || null,
-        // Activation fields — only set if no password was explicitly provided (migration bypass)
-        isActivated:           !!rawPassword, // migration users are pre-activated
-        activationToken:       rawPassword ? null : bulkActivationToken,
-        activationTokenExpiry: rawPassword ? null : bulkActivationExpiry,
+        // Migration users are pre-activated with zero emails; Create New Users activate via email
+        isActivated:           Boolean(isMigration),
+        activationToken:       bulkActivationToken,
+        activationTokenExpiry: bulkActivationExpiry,
         // Temp field for email sending
         _plainPassword: rawPassword,
         _activationToken: bulkActivationToken,
@@ -582,6 +582,21 @@ const bulkCreateStudents = async (req, res) => {
     let totalInserted = 0;
 
     if (batchToInsert.length > 0) {
+      // Track which emails are truly new so duplicate rows in Create New Users mode don't receive emails
+      const newlyInsertedEmails = new Set();
+      if (sendEmails && !isMigration) {
+        const existingUsers = await prisma.user.findMany({
+          where: { email: { in: batchToInsert.map(item => item.email) } },
+          select: { email: true },
+        });
+        const existingSet = new Set(existingUsers.map(u => u.email));
+        for (const item of batchToInsert) {
+          if (!existingSet.has(item.email)) {
+            newlyInsertedEmails.add(item.email);
+          }
+        }
+      }
+
       // Prepare array for createMany (strip temporary fields)
       const dataForDb = batchToInsert.map(({ _plainPassword, _activationToken, ...userObj }) => userObj);
 
@@ -599,6 +614,7 @@ const bulkCreateStudents = async (req, res) => {
             await prisma.user.create({ data: item });
             totalInserted++;
           } catch (e) {
+            newlyInsertedEmails.delete(item.email);
             skipped.push({ email: item.email, reason: e.message });
           }
         }
@@ -606,13 +622,30 @@ const bulkCreateStudents = async (req, res) => {
 
       // Send activation emails ONLY if sendEmails is true AND NOT in migration mode
       if (sendEmails && !isMigration) {
+        const recipients = [];
+        const queuedEmails = new Set();
         for (const item of batchToInsert) {
-          if (!item.isActivated && item._activationToken) {
-            sendActivationEmail(item, item._activationToken).catch(err => {
-              console.error(`❌ Activation email error for ${item.email}:`, err.message);
-            });
+          if (
+            newlyInsertedEmails.has(item.email) &&
+            !queuedEmails.has(item.email) &&
+            !item.isActivated &&
+            item._activationToken
+          ) {
+            queuedEmails.add(item.email);
+            recipients.push(item);
           }
         }
+
+        // Dispatch sequentially in background so bulk imports don't exceed SMTP concurrent connection limits
+        (async () => {
+          for (const item of recipients) {
+            try {
+              await sendActivationEmail(item, item._activationToken);
+            } catch (err) {
+              console.error(`❌ Activation email error for ${item.email}:`, err.message);
+            }
+          }
+        })();
       }
     }
 
