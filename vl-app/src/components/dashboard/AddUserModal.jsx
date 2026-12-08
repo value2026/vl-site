@@ -424,14 +424,10 @@ export default function AddUserModal({ isOpen, onClose, onSuccess, defaultRole }
   };
 
   const downloadSampleCSV = () => {
-    const content = [
-      'Username\tFirstname\tLastName\temail id\tGender\tuniversity id\tSchool id\tgroup id\tinstructor id\tCollege/School\tSpecialization/Class\tPassword',
-      'kravikanth_avc\tMr  K RAVI KANTH\t\tkujalaravikanth@gmail.com\tM\t1\t144\t\t\tADITYA INSTITUTE OF TECHNOLOGY AND MANAGEMENT-TEKKALI (AITAM)\tComputer Science\tqnnezl',
-      'amanjuladevi_avc\tMs A MANJULA DEVI\t\tmanjula.aruva@gmail.com\tF\t1\t144\t\t\tADITYA INSTITUTE OF TECHNOLOGY AND MANAGEMENT-TEKKALI (AITAM)\tElectronics\tdhmxhf'
-    ].join('\n');
+    const content = 'Username,Firstname,LastName,email id,Gender,university id,School id,group id,instructor id,College/School,Specialization/Class,Password\n';
     const a = Object.assign(document.createElement('a'), {
-      href: URL.createObjectURL(new Blob([content], { type: 'text/tab-separated-values' })),
-      download: 'student_migration_template.tsv',
+      href: URL.createObjectURL(new Blob([content], { type: 'text/csv' })),
+      download: 'student_migration_template.csv',
     });
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   };
